@@ -7,8 +7,12 @@ import HomeHero from './components/HomeHero.vue';
 const items = ref([]);
 const loading = ref(true);
 const error = ref('');
-const current = ref(null); 
+const current = ref(null);
 const train = ref(null);
+const title = ref(null);
+
+// Empty timeline kept in a variable (built once, then restarted)
+let tl = null;
 
 onMounted(async () => {
   try {
@@ -26,10 +30,8 @@ onMounted(async () => {
 const curtain = ref(false);
 const HALF = 650;
 
-
 function changeView(next) {
-  if (curtain.value) return; 
-
+  if (curtain.value) return;
 
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     next();
@@ -41,28 +43,73 @@ function changeView(next) {
   setTimeout(() => { curtain.value = false; }, HALF * 2);
 }
 
+function killTimeline() {
+  if (tl) {
+    tl.kill();
+    tl = null;
+  }
+  if (train.value) gsap.set(train.value, { clearProps: 'all' });
+  if (title.value) gsap.set(title.value, { clearProps: 'all' });
+}
+
 // Opens a train's detail view
 function open(item) {
   changeView(() => {
+    killTimeline();
     current.value = item;
     window.scrollTo(0, 0);
   });
 }
 
-// Drives the train into the detail view (GSAP tween)
+// Builds the timeline once, then restarts it on every click
 function play() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!train.value || !title.value) return;
 
-  gsap.fromTo(
-    train.value,
-    { xPercent: 40, y: -90, scale: 0.35, opacity: 0 },
-    { xPercent: 0, y: 0, scale: 1, opacity: 1, duration: 1.4, ease: 'power2.out' }
-  );
+  if (!tl) {
+    tl = gsap.timeline({ paused: true });
+
+    // Step 1 — train exits left (and title fades out with it)
+    // duration 0.55: short exit so the sequence stays snappy, still readable as motion
+    tl.to(train.value, {
+      xPercent: -110,
+      opacity: 0,
+      duration: 0.55,
+      ease: 'power2.in',
+    });
+    tl.to(title.value, {
+      opacity: 0,
+      y: -12,
+      duration: 0.35,
+      ease: 'power1.in',
+    }, 0);
+
+    // Step 2 — train returns from the background (S4 tween reused)
+    // '-=.2' starts this tween 0.2s before the previous one ends → overlap, less dead air
+    tl.fromTo(
+      train.value,
+      { xPercent: 40, y: -90, scale: 0.35, opacity: 0 },
+      { xPercent: 0, y: 0, scale: 1, opacity: 1, duration: 1.4, ease: 'power2.out' },
+      '-=.2',
+    );
+
+    // Step 3 — name reappears (position parameter)
+    // '-=0.35': title fades in near the end of the arrival so both feel linked
+    tl.fromTo(
+      title.value,
+      { opacity: 0, y: 16 },
+      { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' },
+      '-=0.35',
+    );
+  }
+
+  tl.restart();
 }
 
 // Goes back to the list
 function back() {
   changeView(() => {
+    killTimeline();
     current.value = null;
   });
 }
@@ -77,7 +124,7 @@ function back() {
     </div>
     <div class="nav-end">
       <span>FR</span>
-      <span>SUISSE · 46° N</span>
+      <span>SUISSE - 46° N</span>
     </div>
   </header>
 
@@ -121,7 +168,7 @@ function back() {
     <section v-else class="detail">
       <button type="button" class="back" @click="back">← La collection</button>
       <small>{{ current.code }}</small>
-      <h1>{{ current.name }}</h1>
+      <h1 ref="title">{{ current.name }}</h1>
       <img ref="train" class="detail-image" :src="current.image" :alt="'Visualisation du ' + current.name">
       <button type="button" class="play" @click="play">▶ Faire rouler</button>
       <p>{{ current.description }}</p>
