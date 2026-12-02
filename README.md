@@ -178,6 +178,79 @@ Le mouvement est **décidé par le code**, au moment du clic, et doit pouvoir ê
 
 ---
 
+## S5 — Timeline GSAP
+
+### La timeline
+
+Le bouton **« ▶ Faire rouler »** lance désormais une **timeline** (`gsap.timeline()`), pas un seul tween. Trois étapes, dans cet ordre : le train sort à gauche → il revient du fond → le nom réapparaît. Ordre choisi pour raconter un départ puis une arrivée, avec le titre qui confirme la fin du mouvement.
+
+```js
+let tl = null;   // empty timeline kept in a variable
+
+function play() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!train.value || !title.value) return;
+
+  if (!tl) {
+    tl = gsap.timeline({ paused: true });
+
+    // Step 1 — train exits left (duration 0.55: snappy but readable)
+    tl.to(train.value, { xPercent: -110, opacity: 0, duration: 0.55, ease: 'power2.in' });
+    tl.to(title.value, { opacity: 0, y: -12, duration: 0.35, ease: 'power1.in' }, 0);
+
+    // Step 2 — train returns from the background
+    // '-=.2' starts this tween 0.2s before the previous one ends → overlap, less dead air
+    tl.fromTo(
+      train.value,
+      { xPercent: 40, y: -90, scale: 0.35, opacity: 0 },
+      { xPercent: 0, y: 0, scale: 1, opacity: 1, duration: 1.4, ease: 'power2.out' },
+      '-=.2',
+    );
+
+    // Step 3 — name reappears (position parameter)
+    // '-=0.35': title fades in near the end of the arrival so both feel linked
+    tl.fromTo(
+      title.value,
+      { opacity: 0, y: 16 },
+      { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' },
+      '-=0.35',
+    );
+  }
+
+  tl.restart();   // replayable: every click restarts from the beginning
+}
+```
+
+### Que change `-=.2` dans la séquence ?
+
+Sans `-=.2`, l'étape 2 commence **après** la fin de l'étape 1 : il y a un trou. Avec `-=.2`, elle démarre **0,2 s avant** la fin de l'étape précédente : les deux tweens se chevauchent un peu, la séquence est plus fluide.
+
+### Choix de timing (2–3)
+
+| Choix | Pourquoi |
+|---|---|
+| Sortie en `0.55 s` | Assez courte pour rester dynamique, assez longue pour lire le départ |
+| `'-=.2'` entre sortie et retour | Chevauchement léger : moins de temps mort entre les étapes |
+| `'-=0.35'` pour le nom | Le titre réapparaît près de la fin de l'arrivée, lié au train qui freine |
+
+### Robustesse
+
+- **Clics répétés :** `tl.restart()` rejoue depuis le début, sans empiler de timelines.
+- **Changement de vue :** la timeline est tuée (`kill`) en ouvrant / quittant une fiche, pour ne pas animer un ancien DOM.
+- **Clavier :** vrai `<button>` → Entrée / Espace fonctionnent.
+- **Reduced motion :** si « réduire les animations » est activé, `play()` ne lance rien.
+
+### Test
+
+| Étape | Résultat attendu | OK |
+|---|---|---|
+| Cliquer « ▶ Faire rouler » | Sortie à gauche → retour du fond → nom réapparaît | ☐ |
+| Cliquer une 2ᵉ fois tout de suite | La timeline repart du début, sans bug | ☐ |
+| `Tab` puis `Entrée` sur le bouton | Même effet qu'au clic | ☐ |
+| « Réduire les animations » activé | Aucun mouvement | ☐ |
+
+---
+
 ## Journal des changements
 
 - **S2**
@@ -198,6 +271,10 @@ Le mouvement est **décidé par le code**, au moment du clic, et doit pouvoir ê
   - Installation de GSAP (`npm install gsap`).
   - Bouton « ▶ Faire rouler » dans la fiche : tween `gsap.fromTo()` sur l'image du train, ciblée par un `ref`.
 
+- **S5**
+  - Timeline GSAP (`gsap.timeline()`) sur « ▶ Faire rouler » : sortie → retour du fond → nom.
+  - Rejouable avec `restart()`, respect de `prefers-reduced-motion`, commentaires de timing.
+
 ## Sources et usages d'IA
 
 - Maquette « CFF Collection » (code et images) générée avec ChatGPT.
@@ -208,3 +285,5 @@ Le mouvement est **décidé par le code**, au moment du clic, et doit pouvoir ê
 - Claude (Anthropic) : aide pour le jalon S3 (nettoyage du SVG, composant Vue, animation, page d'arrivée, README).
 - Exercices du cours : 05-gsap-tween, 09-gsap-vue. Bibliothèque GSAP 3 (gsap.com).
 - Claude (Anthropic) : aide pour le jalon S4 (tween, README).
+- Exercices du cours : 06-gsap-timeline (diapos 13–14).
+- Cursor / Composer : aide pour le jalon S5 (timeline, restart, README).
