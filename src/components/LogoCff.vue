@@ -14,7 +14,6 @@ const viewBox = computed(() =>
 </script>
 
 <template>
-
   <svg
     class="logo"
     :viewBox="viewBox"
@@ -30,29 +29,4 @@ const viewBox = computed(() =>
   </svg>
 </template>
 
-<style scoped>
-.logo {
-  display: block;
-}
-
-.logo-bg {
-  fill: #e30613;  
-}
-
-.logo-emblem {
-  fill: white;
-  animation: arrive 1s ease-out;   /* joue une fois au chargement */
-}
-
-/* L'emblème entre depuis la gauche, comme un train qui arrive en gare */
-@keyframes arrive {
-  from {
-    transform: translateX(-120px);  /* hors du carré, à gauche (unités de la viewBox) */
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);       /* à sa place */
-    opacity: 1;
-  }
-}
-</style>
+<style scoped src="./LogoCff.css"></style>

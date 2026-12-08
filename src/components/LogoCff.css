@@ -1,0 +1,24 @@
+.logo {
+  display: block;
+}
+
+.logo-bg {
+  fill: #e30613;  
+}
+
+.logo-emblem {
+  fill: white;
+  animation: arrive 1s ease-out;
+}
+
+/* L'emblème entre depuis la gauche, comme un train qui arrive en gare */
+@keyframes arrive {
+  from {
+    transform: translateX(-120px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}

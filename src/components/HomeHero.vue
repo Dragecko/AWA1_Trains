@@ -1,5 +1,5 @@
 <script setup>
-// Page d'arrivée : met en avant le Giruno (reprise simplifiée du template CFF Collection)
+
 </script>
 
 <template>

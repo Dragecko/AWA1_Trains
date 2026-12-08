@@ -61,7 +61,6 @@ function open(item) {
   });
 }
 
-// Builds the timeline once, then restarts it on every click
 function play() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (!train.value || !title.value) return;
@@ -69,8 +68,7 @@ function play() {
   if (!tl) {
     tl = gsap.timeline({ paused: true });
 
-    // Step 1 — train exits left (and title fades out with it)
-    // duration 0.55: short exit so the sequence stays snappy, still readable as motion
+    // Step 1: the train leaves to the left; the title fades out at the same time (position 0)
     tl.to(train.value, {
       xPercent: -110,
       opacity: 0,
@@ -84,21 +82,19 @@ function play() {
       ease: 'power1.in',
     }, 0);
 
-    // Step 2 — train returns from the background (S4 tween reused)
-    // '-=.2' starts this tween 0.2s before the previous one ends → overlap, less dead air
+    // Step 2: the train comes back from the far right, 0.2 s before step 1 ends ('-=.2') to avoid an empty gap
     tl.fromTo(
       train.value,
       { xPercent: 40, y: -90, scale: 0.35, opacity: 0 },
-      { xPercent: 0, y: 0, scale: 1, opacity: 1, duration: 1.4, ease: 'power2.out' },
+      { xPercent: 0, y: 0, scale: 1, opacity: 1, duration: 1.4, ease: 'power2.out', immediateRender: false },
       '-=.2',
     );
 
-    // Step 3 — name reappears (position parameter)
-    // '-=0.35': title fades in near the end of the arrival so both feel linked
+    // Step 3: the title comes back 0.35 s before the train stops ('-=0.35') so both settle together
     tl.fromTo(
       title.value,
       { opacity: 0, y: 16 },
-      { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' },
+      { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out', immediateRender: false },
       '-=0.35',
     );
   }
