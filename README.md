@@ -30,6 +30,7 @@ src/style.css                  Styles généraux et animations CSS
 src/components/LogoCff.vue     Logo CFF en SVG inline, animé et paramétrable
 src/components/HomeHero.vue    Page d'arrivée (Giruno)
 src/components/HomeHero.css    Styles de la page d'arrivée
+src/components/TrainCard.vue   Carte d'un train, apparition au scroll
 docs/                          Captures pour les reviews
 ```
 
@@ -251,6 +252,55 @@ Sans `-=.2`, l'étape 2 commence **après** la fin de l'étape 1 : il y a un tro
 
 ---
 
+## S6 — Animation au scroll
+
+### L'effet
+
+Dans la section « Trois signatures. Une collection. », chaque carte de train est d'abord invisible et placée 40 px plus bas. Quand elle entre dans l'écran, elle apparaît en montant (0,7 s).
+
+**Pourquoi ici ?** La page d'arrivée occupe tout le premier écran : les cartes sont plus bas. Les faire apparaître une par une pendant le défilement montre à l'utilisateur qu'il arrive dans la collection et attire l'œil sur chaque modèle, sans gêner la lecture.
+
+### Le code (`src/components/TrainCard.vue`)
+
+```js
+onMounted(() => {
+  observer = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      visible.value = true;
+      observer.disconnect();
+    }
+  }, { threshold: 0.2 });
+
+  observer.observe(card.value);
+});
+
+onUnmounted(() => observer.disconnect());
+```
+
+- **`IntersectionObserver`** : le navigateur prévient quand la carte entre dans l'écran. Pas besoin d'écouter l'événement `scroll` (qui se déclenche des dizaines de fois par seconde).
+- **`threshold: 0.2`** : l'effet part quand 20 % de la carte est visible, pour qu'on la voie vraiment arriver.
+- **`visible`** : un `ref` Vue qui ajoute la classe `.visible` ; le mouvement lui-même est une transition CSS (`opacity` + `transform`) dans `style.css`.
+- **Une seule fois** : `observer.disconnect()` juste après l'apparition, la carte ne se recache pas.
+
+### Nettoyage
+
+Chaque carte crée son observer dans `onMounted` et le coupe dans `onUnmounted`. Quand on ouvre une fiche, les cartes quittent la page : plus aucun observer ne reste actif.
+
+### Sans mouvement
+
+Avec « réduire les animations » (`prefers-reduced-motion`), le CSS force `opacity: 1` et `transform: none` sur `.card.reveal` : les cartes sont visibles tout de suite, tout le contenu reste consultable.
+
+### Test
+
+| Étape | Résultat attendu | OK |
+|---|---|---|
+| Descendre jusqu'à la collection | Chaque carte apparaît en montant | ☐ |
+| Cliquer une carte, ou `Tab` puis `Entrée` | La fiche s'ouvre comme avant | ☐ |
+| Revenir à la collection | Les cartes réapparaissent | ☐ |
+| « Réduire les animations » activé | Cartes visibles directement, aucun mouvement | ☐ |
+
+---
+
 ## Journal des changements
 
 - **S2**
@@ -275,6 +325,11 @@ Sans `-=.2`, l'étape 2 commence **après** la fin de l'étape 1 : il y a un tro
   - Timeline GSAP (`gsap.timeline()`) sur « ▶ Faire rouler » : sortie → retour du fond → nom.
   - Rejouable avec `restart()`, respect de `prefers-reduced-motion`, commentaires de timing.
 
+- **S6**
+  - Composant `TrainCard.vue` : la carte d'un train sort de `App.vue` (prop `item`, événement `open`).
+  - Apparition des cartes au scroll avec `IntersectionObserver`, nettoyage dans `onUnmounted`.
+  - Sans mouvement : cartes visibles directement avec `prefers-reduced-motion`.
+
 ## Sources et usages d'IA
 
 - Maquette « CFF Collection » (code et images) générée avec ChatGPT.
@@ -287,3 +342,5 @@ Sans `-=.2`, l'étape 2 commence **après** la fin de l'étape 1 : il y a un tro
 - Claude (Anthropic) : aide pour le jalon S4 (tween, README).
 - Exercices du cours : 06-gsap-timeline (diapos 13–14).
 - Cursor / Composer : aide pour le jalon S5 (timeline, restart, README).
+- Exercice du cours : 07-scroll (IntersectionObserver).
+- Claude (Anthropic) : aide pour le jalon S6 (composant TrainCard, observer, README).
