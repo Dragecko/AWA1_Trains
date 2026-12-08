@@ -99,7 +99,7 @@ body {
   background: #eee;
   border-radius: 14px;
   overflow: hidden;
-  transition: background .5s;
+  transition: background .5s, opacity .7s, transform .7s;
   cursor: pointer;
 }
 
@@ -241,11 +241,28 @@ body {
   100% { transform: translateY(-100%); }  
 }
 
+/* Scroll reveal: the card is hidden lower down, then comes up when it enters the screen */
+.card.reveal {
+  opacity: 0;
+  transform: translateY(40px);
+}
+
+.card.reveal.visible {
+  opacity: 1;
+  transform: none;
+}
+
 /* Reduced motion (course block): final states stay visible, only motion is removed */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* No scroll effect: the cards are visible right away */
+  .card.reveal {
+    opacity: 1;
+    transform: none;
   }
 }

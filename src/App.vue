@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import { gsap } from 'gsap';
 import LogoCff from './components/LogoCff.vue';
 import HomeHero from './components/HomeHero.vue';
+import TrainCard from './components/TrainCard.vue';
 
 const items = ref([]);
 const loading = ref(true);
@@ -140,23 +141,13 @@ function back() {
         <p v-if="loading">Chargement…</p>
         <p v-if="error" role="alert">{{ error }}</p>
 
-        <!-- clic open the detail page for da train -->
-        <section
+        <!-- One component per train: it reveals itself on scroll and emits "open" -->
+        <TrainCard
           v-for="item in items"
           :key="item.id"
-          class="card"
-          tabindex="0"
-          @click="open(item)"
-          @keydown.enter="open(item)"
-        >
-          <div class="card-info">
-            <small>{{ item.code }}</small>
-            <h2>{{ item.name }}</h2>
-            <p>{{ item.description }}</p>
-          </div>
-          <img class="card-image" :src="item.image" :alt="'Visualisation du ' + item.name">
-          <strong class="card-number">0{{ item.id }}</strong>
-        </section>
+          :item="item"
+          @open="open(item)"
+        />
       </section>
     </template>
 
